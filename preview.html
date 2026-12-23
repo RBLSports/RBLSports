@@ -178,98 +178,121 @@ td, th {
 </main>
 
 <script>
-const today = new Date();
-let selected = new Date(today);
-
-function dateKey(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth()+1).padStart(2,"0"),
-    String(date.getDate()).padStart(2,"0")
-  ].join("-");
-}
+let schedule = {};
+let selected = "";
 
 function renderDates() {
   const bar = document.getElementById("dates");
   bar.innerHTML = "";
 
-  for(let i=-3; i<=3; i++) {
-    const date = new Date(selected);
-    date.setDate(date.getDate()+i);
-
+  Object.keys(schedule).sort().forEach(key => {
+    const date = new Date(key + "T12:00:00");
     const button = document.createElement("button");
+
     button.textContent = date.toLocaleDateString(
       "en-US",
       {weekday:"short", month:"short", day:"numeric"}
     );
 
-    if(i===0) button.classList.add("active");
+    if (key === selected) {
+      button.classList.add("active");
+    }
 
     button.onclick = () => {
-      selected = date;
+      selected = key;
       renderDates();
       renderGames();
     };
 
     bar.appendChild(button);
-  }
+  });
+
+  bar.querySelector(".active")?.scrollIntoView({
+    block:"nearest",
+    inline:"center"
+  });
 }
 
-function gamePlaceholder() {
+function renderGame(game) {
+  const [a,b] = game.teams;
+  const final = game.status === "final";
+  const scores = game.scores || [];
+  const result = final
+    ? `${scores[0]} – ${scores[1]}`
+    : "VS";
+
   return `
     <div class="game">
       <div class="team">
-        <div class="placeholder"></div>
-        <small>TBD</small>
+        <img class="logo" src="Logos/${a}.png">
+        <strong>${a}</strong>
       </div>
-      <small>VS</small>
+      <div>
+        <strong>${result}</strong>
+        <div><small>
+          ${final ? (game.ot ? "FINAL OT" : "FINAL") : game.time || "TBD"}
+        </small></div>
+      </div>
       <div class="team">
-        <small>TBD</small>
-        <div class="placeholder"></div>
+        <strong>${b}</strong>
+        <img class="logo" src="Logos/${b}.png">
       </div>
     </div>`;
 }
 
-// Actual schedule will be connected here.
-const schedule = {};
-
 function renderGames() {
-  const day = schedule[dateKey(selected)];
+  const day = schedule[selected];
   const first = document.getElementById("firstHalf");
   const second = document.getElementById("secondHalf");
 
   first.innerHTML = "";
   second.innerHTML = "";
 
-  document.getElementById("gameTitle").textContent =
-    day ? "Games — Slate " + day.slate : "Games";
+  if (!day) return;
 
-  // Empty layout preview.
-  if(!day) {
-    first.innerHTML = `<div class="panel">
-      ${gamePlaceholder().repeat(5)}
+  document.getElementById("gameTitle").textContent =
+    "Games — Slate " + day.slate;
+
+  const games = day.games || [];
+
+  first.innerHTML = `<div class="panel">
+    ${games.slice(0,5).map(renderGame).join("")}
+  </div>`;
+
+  if (games.length > 5) {
+    second.innerHTML = `<div class="panel">
+      ${games.slice(5).map(renderGame).join("")}
     </div>`;
-    if(selected.getDay()===0) {
-      second.innerHTML = `<div class="panel">
-        ${gamePlaceholder().repeat(5)}
-      </div>`;
-    }
   }
 }
 
-document.getElementById("standings").innerHTML =
-  Array.from({length:12}, (_,i) => `
-    <tr>
-      <td>${i+1}</td>
-      <td><div class="placeholder"></div></td>
-      <td>—</td><td>—</td><td>—</td>
-    </tr>`).join("");
+async function loadSchedule() {
+  try {
+    const response = await fetch("./schedule.json", {
+      cache:"no-store"
+    });
 
-document.getElementById("outside").innerHTML =
-  '<div class="placeholder"></div>'.repeat(8);
+    if (!response.ok) throw new Error("Schedule unavailable");
 
-renderDates();
-renderGames();
+    schedule = await response.json();
+
+    const dates = Object.keys(schedule).sort();
+
+    selected = dates.find(key =>
+      schedule[key].games.some(g => g.status !== "final")
+    ) || dates[dates.length - 1];
+
+    renderDates();
+    renderGames();
+
+  } catch (error) {
+    document.getElementById("firstHalf").textContent =
+      "Unable to load schedule.";
+    console.error(error);
+  }
+}
+
+loadSchedule();
 
 async function loadTeams() {
   try {
