@@ -270,6 +270,60 @@ document.getElementById("outside").innerHTML =
 
 renderDates();
 renderGames();
+
+async function loadTeams() {
+  try {
+    const response = await fetch("./teams.json", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Team database unavailable");
+    }
+
+    const teams = await response.json();
+    const leader = teams[0];
+
+    function teamLogo(t) {
+      return `<img class="logo"
+        src="Logos/${encodeURIComponent(t.id)}.png"
+        alt="${t.id}"
+        onerror="this.style.display='none';
+        this.nextElementSibling.style.display='inline'">
+        <span style="display:none">${t.id}</span>`;
+    }
+
+    document.getElementById("standings").innerHTML =
+      teams.slice(0, 12).map((t, i) => {
+        const gb = ((leader.w - t.w) +
+                    (t.l - leader.l)) / 2;
+
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${teamLogo(t)} ${t.id}</td>
+            <td>${t.w}</td>
+            <td>${t.l}</td>
+            <td>${gb === 0 ? "—" : gb}</td>
+          </tr>`;
+      }).join("");
+
+    document.getElementById("outside").innerHTML =
+      teams.slice(12).map(t => `
+        <div style="text-align:center">
+          ${teamLogo(t)}
+          <div>${t.id}</div>
+        </div>
+      `).join("");
+
+  } catch (error) {
+    document.getElementById("standings").innerHTML =
+      '<tr><td colspan="5">Unable to load teams.</td></tr>';
+    console.error(error);
+  }
+}
+
+loadTeams();
 </script>
 </body>
 </html>
