@@ -152,19 +152,36 @@ input { width: 100%; margin-bottom: 12px; }
 <nav id="navigation"></nav>
 
 <script>
+
 const starter = {
   season: 14,
   seasonLength: 57,
   slate: 46,
   teams: [
-    {id:"PHX",name:"Phoenix Fury",w:32,l:14,pts:2060,diff:189},
-    {id:"CIN",name:"Cincinnati Specters",w:27,l:19,pts:1989,diff:10},
-    {id:"BOS",name:"Boston Reign",w:26,l:20,pts:2065,diff:91}
+    {id:"PHX",name:"Phoenix Fury",w:32,l:14,pts:2060,pa:1871,diff:189,home:"15-8",away:"17-6",last10:"8-2",streak:"L1"},
+    {id:"CIN",name:"Cincinnati Specters",w:27,l:19,pts:1989,pa:1979,diff:10,home:"17-6",away:"10-13",last10:"7-3",streak:"L1"},
+    {id:"BOS",name:"Boston Reign",w:26,l:20,pts:2065,pa:1974,diff:91,home:"14-8",away:"12-12",last10:"7-3",streak:"W2"},
+    {id:"MAN",name:"Manheim Knights",w:26,l:20,pts:1930,pa:1925,diff:5,home:"14-9",away:"12-11",last10:"8-2",streak:"W2"},
+    {id:"OKL",name:"Oklahoma Scissorhawks",w:25,l:21,pts:1944,pa:1880,diff:64,home:"13-10",away:"12-11",last10:"9-1",streak:"L1"},
+    {id:"DAY",name:"Dayton Aces",w:25,l:21,pts:1963,pa:1900,diff:63,home:"13-10",away:"12-11",last10:"5-5",streak:"W1"},
+    {id:"WIL",name:"Wilmington Warhawks",w:25,l:21,pts:1991,pa:1938,diff:53,home:"8-15",away:"17-6",last10:"6-4",streak:"L2"},
+    {id:"GA",name:"Georgia Gators",w:25,l:21,pts:1967,pa:1956,diff:11,home:"16-7",away:"9-14",last10:"5-5",streak:"W1"},
+    {id:"SYR",name:"Syracuse Spirits",w:25,l:21,pts:1993,pa:1982,diff:11,home:"11-12",away:"14-9",last10:"4-6",streak:"L4"},
+    {id:"SL",name:"Salt Lake Flyers",w:25,l:21,pts:2013,pa:2025,diff:-12,home:"13-10",away:"12-11",last10:"5-5",streak:"L1"},
+    {id:"JAX",name:"Jacksonville Jayhooks",w:24,l:22,pts:1905,pa:1867,diff:38,home:"12-11",away:"12-11",last10:"4-6",streak:"W1"},
+    {id:"SA",name:"San Antonio Snipers",w:23,l:23,pts:1998,pa:1973,diff:25,home:"10-13",away:"13-10",last10:"3-7",streak:"L1"},
+    {id:"SEA",name:"Seattle Infernos",w:23,l:23,pts:2020,pa:2024,diff:-4,home:"11-12",away:"12-11",last10:"4-6",streak:"W1"},
+    {id:"SD",name:"South Dakota Stars",w:23,l:23,pts:1930,pa:1993,diff:-63,home:"11-12",away:"12-11",last10:"7-3",streak:"W5"},
+    {id:"CHA",name:"Charlotte Sharks",w:21,l:25,pts:1884,pa:1994,diff:-110,home:"10-13",away:"11-12",last10:"4-6",streak:"W2"},
+    {id:"KAS",name:"Topeka Twisters",w:19,l:27,pts:1931,pa:1967,diff:-36,home:"10-13",away:"9-14",last10:"1-9",streak:"L6"},
+    {id:"TOP",name:"Topanga Thunders",w:18,l:28,pts:1900,pa:1968,diff:-68,home:"11-12",away:"7-16",last10:"3-7",streak:"L1"},
+    {id:"MIL",name:"Milwaukee Mustangs",w:17,l:29,pts:1850,pa:1927,diff:-77,home:"9-14",away:"8-15",last10:"2-8",streak:"W1"},
+    {id:"COL",name:"Colorado Boulder Hares",w:16,l:30,pts:1901,pa:1994,diff:-93,home:"12-12",away:"4-18",last10:"5-5",streak:"W1"},
+    {id:"LV",name:"Las Vegas Jesters",w:15,l:31,pts:1930,pa:2027,diff:-97,home:"7-16",away:"8-15",last10:"3-7",streak:"L2"}
   ],
   players: [],
   games: []
 };
-
 let db = structuredClone(starter);
 
 try {
