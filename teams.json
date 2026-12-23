@@ -1,0 +1,23 @@
+
+[
+  {"id":"PHX","name":"Phoenix Fury","w":32,"l":14},
+  {"id":"CIN","name":"Cincinnati Specters","w":27,"l":19},
+  {"id":"BOS","name":"Boston Reign","w":26,"l":20},
+  {"id":"MAN","name":"Manheim Knights","w":26,"l":20},
+  {"id":"OKL","name":"Oklahoma Scissorhawks","w":25,"l":21},
+  {"id":"DAY","name":"Dayton Aces","w":25,"l":21},
+  {"id":"WIL","name":"Wilmington Warhawks","w":25,"l":21},
+  {"id":"GA","name":"Georgia Gators","w":25,"l":21},
+  {"id":"SYR","name":"Syracuse Spirits","w":25,"l":21},
+  {"id":"SL","name":"Salt Lake Flyers","w":25,"l":21},
+  {"id":"JAX","name":"Jacksonville Jayhooks","w":24,"l":22},
+  {"id":"SA","name":"San Antonio Snipers","w":23,"l":23},
+  {"id":"SEA","name":"Seattle Infernos","w":23,"l":23},
+  {"id":"SD","name":"South Dakota Stars","w":23,"l":23},
+  {"id":"CHA","name":"Charlotte Sharks","w":21,"l":25},
+  {"id":"KAS","name":"Topeka Twisters","w":19,"l":27},
+  {"id":"TOP","name":"Topanga Thunders","w":18,"l":28},
+  {"id":"MIL","name":"Milwaukee Mustangs","w":17,"l":29},
+  {"id":"COL","name":"Colorado Boulder Hares","w":16,"l":30},
+  {"id":"LV","name":"Las Vegas Jesters","w":15,"l":31}
+]
