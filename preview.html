@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBL Sports</title>
+<style>
+:root {
+  --bg: #0c0d12;
+  --panel: #171820;
+  --line: #30323e;
+  --accent: #9475ff;
+  --muted: #9295a5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-size: 28px;
+  font-weight: 900;
+}
+.subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.dates {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 16px 24px;
+}
+button {
+  background: var(--panel);
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button.active {
+  background: var(--accent);
+  color: #111;
+}
+main {
+  padding: 24px;
+  max-width: 1500px;
+  margin: auto;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+h2 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.game-block {
+  min-height: 330px;
+  margin-bottom: 20px;
+}
+.game {
+  display: grid;
+  grid-template-columns: 1fr 70px 1fr;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.placeholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #292b36;
+}
+small { color: var(--muted); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+td, th {
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.outside {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  justify-items: center;
+  padding: 20px;
+}
+.injuries {
+  margin-top: 24px;
+}
+@media(max-width: 760px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+  main { padding: 14px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">RBL SPORTS</div>
+  <div class="subtitle">SEASON 14</div>
+</header>
+
+<div class="dates" id="dates"></div>
+
+<main>
+<div class="dashboard">
+
+<section>
+  <h2 id="gameTitle">Games — Slate 47</h2>
+  <div class="game-block" id="firstHalf"></div>
+  <div class="game-block" id="secondHalf"></div>
+</section>
+
+<section>
+  <h2>Standings</h2>
+  <div class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Team</th>
+          <th>W</th>
+          <th>L</th>
+          <th>GB</th>
+        </tr>
+      </thead>
+      <tbody id="standings"></tbody>
+    </table>
+    <p><small>Outside playoff positions</small></p>
+    <div class="outside" id="outside"></div>
+  </div>
+</section>
+
+</div>
+
+<section class="panel injuries">
+  <h2>Injuries</h2>
+  <small>Awaiting availability report.</small>
+</section>
+
+</main>
+
+<script>
+const today = new Date();
+let selected = new Date(today);
+
+function dateKey(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth()+1).padStart(2,"0"),
+    String(date.getDate()).padStart(2,"0")
+  ].join("-");
+}
+
+function renderDates() {
+  const bar = document.getElementById("dates");
+  bar.innerHTML = "";
+
+  for(let i=-3; i<=3; i++) {
+    const date = new Date(selected);
+    date.setDate(date.getDate()+i);
+
+    const button = document.createElement("button");
+    button.textContent = date.toLocaleDateString(
+      "en-US",
+      {weekday:"short", month:"short", day:"numeric"}
+    );
+
+    if(i===0) button.classList.add("active");
+
+    button.onclick = () => {
+      selected = date;
+      renderDates();
+      renderGames();
+    };
+
+    bar.appendChild(button);
+  }
+}
+
+function gamePlaceholder() {
+  return `
+    <div class="game">
+      <div class="team">
+        <div class="placeholder"></div>
+        <small>TBD</small>
+      </div>
+      <small>VS</small>
+      <div class="team">
+        <small>TBD</small>
+        <div class="placeholder"></div>
+      </div>
+    </div>`;
+}
+
+// Actual schedule will be connected here.
+const schedule = {};
+
+function renderGames() {
+  const day = schedule[dateKey(selected)];
+  const first = document.getElementById("firstHalf");
+  const second = document.getElementById("secondHalf");
+
+  first.innerHTML = "";
+  second.innerHTML = "";
+
+  document.getElementById("gameTitle").textContent =
+    day ? "Games — Slate " + day.slate : "Games";
+
+  // Empty layout preview.
+  if(!day) {
+    first.innerHTML = `<div class="panel">
+      ${gamePlaceholder().repeat(5)}
+    </div>`;
+    if(selected.getDay()===0) {
+      second.innerHTML = `<div class="panel">
+        ${gamePlaceholder().repeat(5)}
+      </div>`;
+    }
+  }
+}
+
+document.getElementById("standings").innerHTML =
+  Array.from({length:12}, (_,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><div class="placeholder"></div></td>
+      <td>—</td><td>—</td><td>—</td>
+    </tr>`).join("");
+
+document.getElementById("outside").innerHTML =
+  '<div class="placeholder"></div>'.repeat(8);
+
+renderDates();
+renderGames();
+</script>
+</body>
+</html>
