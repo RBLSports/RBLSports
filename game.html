@@ -1,1 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBL Game Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0d12;color:white;font-family:Arial,sans-serif}
+header{padding:20px;border-bottom:1px solid #292a34;font-weight:bold}
+header a{color:#9475ff;text-decoration:none;margin-right:20px}
+main{max-width:800px;margin:auto;padding:14px}
+.panel{background:#171820;border:1px solid #292a34;border-radius:16px;padding:18px;margin-bottom:14px}
+.date{text-align:center;color:#9698a5;font-size:12px;margin-bottom:22px}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;gap:6px}
+.logo{width:76px;height:76px;object-fit:contain}
+.team-name{font-size:15px;font-weight:bold;margin-top:8px}
+.score{font-size:48px;font-weight:800;margin-top:8px}
+.loser{color:#9698a5}
+.status{font-size:14px;font-weight:bold}
+.spread{color:#9475ff;font-size:11px;margin-top:8px;line-height:1.5}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:13px;margin-top:22px}
+th,td{padding:10px 4px;border-bottom:1px solid #292a34}
+th{color:#9698a5}
+.section-title{text-align:center;font-size:13px;letter-spacing:1.5px;margin-bottom:20px;font-weight:bold}
+.players{display:grid;grid-template-columns:1fr 1fr}
+.player{text-align:center;padding:8px;min-width:0}
+.player+.player{border-left:1px solid #292a34}
+.portrait{width:85px;height:85px;margin:0 auto 12px;background:#292a34;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#9698a5;font-size:30px}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.player-name{font-size:14px;font-weight:bold}
+.player-team{font-size:11px;color:#9698a5;margin-top:5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:20px}
+.stat-value{font-size:22px;font-weight:bold}
+.stat-label{color:#9698a5;font-size:10px;margin-top:5px}
+.event{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #292a34;font-size:13px}
+.event-time{color:#9698a5;font-size:11px;margin-bottom:5px}
+.empty{color:#9698a5;text-align:center;padding:20px 0;font-size:13px}
+@media(max-width:400px){
+.logo{width:60px;height:60px}
+.score{font-size:40px}
+.stat-value{font-size:19px}
+.panel{padding:14px}
+}
+</style>
+</head>
+<body>
 
+<header>
+<a href="index.html">← Back</a>
+RBL GAME CENTER
+</header>
+
+<main id="gameCenter">
+<div class="empty">Loading game...</div>
+</main>
+
+<script>
+
+const gameDetails = {
+ "S14-001":{
+  quarters:[[10,10],[7,11],[8,8],[11,10]],
+  awaySpread:null,
+  topPlayers:{
+   away:{
+    name:"Chris Cousins #28",
+    position:"C",
+    photo:"",
+    stats:[
+     {value:8,label:"PTS"},
+     {value:7,label:"REB"},
+     {value:2,label:"BLK"}
+    ]
+   },
+   home:{
+    name:"Gerardo Martinez #31",
+    position:"C",
+    photo:"",
+    stats:[
+     {value:18,label:"PTS"},
+     {value:6,label:"REB"},
+     {value:"64%",label:"FG%"}
+    ]
+   }
+  },
+  playByPlay:[]
+ }
+};
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ })[c]);
+}
+
+function formatSpread(value){
+ return value>0?"+"+value:String(value);
+}
+
+function spreadResult(game){
+ if(game.status!=="final")return "";
+
+ if(game.awaySpread==null||game.awaySpread===""){
+  return "Spread unavailable";
+ }
+
+ const spread=Number(game.awaySpread);
+ if(!Number.isFinite(spread))return "Spread unavailable";
+
+ const [away,home]=game.teams;
+ const [a,h]=game.scores;
+ const result=Number(a)+spread-Number(h);
+
+ if(result>0)return away+" covered "+formatSpread(spread);
+ if(result<0)return home+" covered "+formatSpread(-spread);
+
+ return "Spread push ("+away+" "+formatSpread(spread)+")";
+}
+
+function renderPlayer(player,team){
+ if(!player){
+  return `<div class="player">
+   <div class="portrait">?</div>
+   <div class="empty">Stats unavailable</div>
+  </div>`;
+ }
+
+ return `<div class="player">
+  <div class="portrait">
+   ${player.photo
+   ?`<img src="${safe(player.photo)}" alt="${safe(player.name)}" onerror="this.parentElement.textContent='?'">`
+   :"?"}
+  </div>
+
+  <div class="player-name">${safe(player.name)}</div>
+
+  <div class="player-team">
+   ${safe(team)} · ${safe(player.position)}
+  </div>
+
+  <div class="stats">
+   ${(player.stats||[]).slice(0,3).map(stat=>`
+    <div>
+     <div class="stat-value">${safe(stat.value)}</div>
+     <div class="stat-label">${safe(stat.label)}</div>
+    </div>
+   `).join("")}
+  </div>
+ </div>`;
+}
+
+function renderQuarters(game){
+ const quarters=game.quarters||[];
+ if(!quarters.length)return "";
+
+ return `<table>
+  <thead>
+   <tr>
+    <th>TEAM</th>
+    ${quarters.map((q,i)=>`<th>${i<4?"Q"+(i+1):"OT"+(i-3)}</th>`).join("")}
+    <th>FINAL</th>
+   </tr>
+  </thead>
+  <tbody>
+   ${game.teams.map((team,i)=>`
+    <tr>
+     <td><strong>${safe(team)}</strong></td>
+     ${quarters.map(q=>`<td>${safe(q[i])}</td>`).join("")}
+     <td><strong>${safe(game.scores?.[i])}</strong></td>
+    </tr>
+   `).join("")}
+  </tbody>
+ </table>`;
+}
+
+function renderPlayByPlay(game){
+ const events=game.playByPlay||[];
+ if(!events.length)return "";
+
+ return `<section class="panel">
+  <div class="section-title">PLAY-BY-PLAY</div>
+
+  ${events.slice().reverse().map(event=>`
+   <div class="event">
+    <div>
+     <div class="event-time">
+      ${safe(event.period||"")} ${safe(event.time||"")}
+     </div>
+     ${safe(event.description)}
+    </div>
+    <strong>
+     ${safe(Array.isArray(event.score)?event.score.join(" – "):event.score)}
+    </strong>
+   </div>
+  `).join("")}
+ </section>`;
+}
+
+function renderGame(game,date,slate){
+ const [away,home]=game.teams;
+ const [a,h]=game.scores||[];
+ const final=game.status==="final";
+
+ const dateText=new Date(date+"T12:00:00").toLocaleDateString("en-US",{
+  month:"long",
+  day:"numeric",
+  year:"numeric"
+ });
+
+ document.title=away+" vs "+home+" | RBL";
+
+ document.getElementById("gameCenter").innerHTML=`
+
+ <section class="panel">
+
+  <div class="date">
+   ${safe(dateText)} · Season 14 · Slate ${safe(slate)}
+  </div>
+
+  <div class="scoreboard">
+
+   <div>
+    <img class="logo" src="Logos/${safe(away)}.png" alt="${safe(away)} logo">
+    <div class="team-name">${safe(away)}</div>
+    <div class="score ${final&&Number(a)<Number(h)?"loser":""}">
+     ${safe(a??"–")}
+    </div>
+   </div>
+
+   <div>
+    <div class="status">
+     ${final?(game.ot?"FINAL OT":"FINAL"):safe(game.time||"TBD")}
+    </div>
+    <div class="spread">
+     ${safe(spreadResult(game))}
+    </div>
+   </div>
+
+   <div>
+    <img class="logo" src="Logos/${safe(home)}.png" alt="${safe(home)} logo">
+    <div class="team-name">${safe(home)}</div>
+    <div class="score ${final&&Number(h)<Number(a)?"loser":""}">
+     ${safe(h??"–")}
+    </div>
+   </div>
+
+  </div>
+
+  ${renderQuarters(game)}
+
+ </section>
+
+ ${final?`
+ <section class="panel">
+  <div class="section-title">TOP PLAYERS</div>
+  <div class="players">
+   ${renderPlayer(game.topPlayers?.away,away)}
+   ${renderPlayer(game.topPlayers?.home,home)}
+  </div>
+ </section>
+ `:""}
+
+ ${renderPlayByPlay(game)}
+
+ `;
+}
+
+async function loadGame(){
+
+ const id=new URLSearchParams(window.location.search).get("id")||"S14-001";
+
+ try{
+  const response=await fetch("./schedule.json",{cache:"no-store"});
+
+  if(!response.ok)throw new Error("Schedule unavailable");
+
+  const schedule=await response.json();
+
+  for(const [date,day] of Object.entries(schedule)){
+
+   const game=(day.games||[]).find(g=>String(g.id)===id);
+
+   if(game){
+    const fullGame={
+     ...(gameDetails[id]||{}),
+     ...game
+    };
+
+    renderGame(fullGame,date,day.slate);
+    return;
+   }
+  }
+
+  document.getElementById("gameCenter").innerHTML=
+   '<div class="empty">Game not found.</div>';
+
+ }catch(error){
+  console.error(error);
+  document.getElementById("gameCenter").innerHTML=
+   '<div class="empty">Unable to load game.</div>';
+ }
+}
+
+loadGame();
+
+</script>
+</body>
+</html>
