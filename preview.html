@@ -325,5 +325,268 @@ async function loadTeams() {
 
 loadTeams();
 </script>
-</body>
+<style>
+body {
+  padding-bottom: 110px;
+}
+
+.rbl-nav {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(23,24,32,.96);
+  border: 1px solid #30323e;
+  border-radius: 30px;
+  box-shadow: 0 8px 30px #0008;
+  backdrop-filter: blur(18px);
+  z-index: 999;
+}
+
+.rbl-nav button {
+  background: transparent;
+  border: none;
+  padding: 10px 12px;
+  border-radius: 22px;
+  font-size: 11px;
+}
+
+.rbl-nav button.active {
+  background: #9475ff;
+  color: #111;
+}
+
+.nav-icon {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.rbl-nav .search-button {
+  background: #9475ff;
+  color: #111;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 24px;
+}
+
+#rbl-page {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px;
+}
+
+#rbl-search {
+  position: fixed;
+  bottom: 105px;
+  right: 16px;
+  width: min(380px, calc(100% - 32px));
+  max-height: 65vh;
+  overflow-y: auto;
+  background: #171820;
+  border: 1px solid #30323e;
+  border-radius: 20px;
+  padding: 18px;
+  z-index: 1000;
+}
+
+#rbl-search input {
+  width: 100%;
+  padding: 14px;
+  background: #0c0d12;
+  color: white;
+  border: 1px solid #30323e;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.rbl-team-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #30323e;
+  cursor: pointer;
+}
+
+.rbl-team-row img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+[hidden] {
+  display: none !important;
+}
+</style>
+
+<section id="rbl-page" hidden></section>
+
+<div id="rbl-search" hidden>
+  <h2>Search RBL</h2>
+  <input id="rbl-query"
+    placeholder="Search players or teams..."
+    oninput="rblSearch(this.value)">
+  <div id="rbl-results"></div>
+</div>
+
+<nav class="rbl-nav">
+  <button class="active"
+    onclick="rblNavigate('Home', this)">
+    <span class="nav-icon">⌂</span>
+    Home
+  </button>
+
+  <button onclick="rblNavigate('Players', this)">
+    <span class="nav-icon">♙</span>
+    Players
+  </button>
+
+  <button onclick="rblNavigate('Teams', this)">
+    <span class="nav-icon">▦</span>
+    Teams
+  </button>
+
+  <button onclick="rblNavigate('Races', this)">
+    <span class="nav-icon">☆</span>
+    Races
+  </button>
+
+  <button class="search-button"
+    aria-label="Search"
+    onclick="rblToggleSearch()">
+    ⚲
+  </button>
+</nav>
+
+<script>
+let rblTeams = [];
+
+fetch("./teams.json", {cache:"no-store"})
+  .then(response => {
+    if (!response.ok) throw new Error("Teams unavailable");
+    return response.json();
+  })
+  .then(data => {
+    rblTeams = data;
+  })
+  .catch(console.error);
+
+function rblTeamRow(t) {
+  return `
+    <div class="rbl-team-row"
+      onclick="rblOpenTeam('${t.id}')">
+      <img src="Logos/${t.id}.png" alt="${t.id}">
+      <div>
+        <strong>${t.name}</strong>
+        <div><small>${t.w}–${t.l}</small></div>
+      </div>
+    </div>`;
+}
+
+function rblNavigate(page, button) {
+  document.querySelectorAll(".rbl-nav button")
+    .forEach(b => b.classList.remove("active"));
+
+  if (button) button.classList.add("active");
+
+  document.getElementById("rbl-search").hidden = true;
+
+  const home = document.querySelector("main");
+  const dates = document.getElementById("dates");
+  const content = document.getElementById("rbl-page");
+
+  home.hidden = page !== "Home";
+  dates.hidden = page !== "Home";
+  content.hidden = page === "Home";
+
+  if (page === "Teams") {
+    content.innerHTML = "<h2>All Teams</h2>" +
+      rblTeams.map(rblTeamRow).join("");
+  }
+
+  if (page === "Players") {
+    content.innerHTML = `
+      <h2>Player Statistics</h2>
+      <p>Player database coming soon.</p>`;
+  }
+
+  if (page === "Races") {
+    content.innerHTML = `
+      <h2>Award Races</h2>
+      <div class="panel">
+        <h2>MVP Race</h2>
+        <p>Awaiting player statistics.</p>
+      </div>
+      <div class="panel">
+        <h2>All-Star Race</h2>
+        <p>Awaiting player statistics.</p>
+      </div>`;
+  }
+
+  window.scrollTo(0, 0);
+}
+
+function rblToggleSearch() {
+  const search = document.getElementById("rbl-search");
+  search.hidden = !search.hidden;
+
+  if (!search.hidden) {
+    document.getElementById("rbl-query").focus();
+    rblSearch("");
+  }
+}
+
+function rblSearch(query) {
+  const q = query.trim().toLowerCase();
+
+  const results = rblTeams.filter(t =>
+    t.name.toLowerCase().includes(q) ||
+    t.id.toLowerCase().includes(q)
+  );
+
+  document.getElementById("rbl-results").innerHTML =
+    results.length
+      ? results.map(rblTeamRow).join("")
+      : "<p>No matching teams.</p>";
+}
+
+function rblOpenTeam(id) {
+  const t = rblTeams.find(team => team.id === id);
+  if (!t) return;
+
+  rblNavigate(
+    "Teams",
+    document.querySelectorAll(".rbl-nav button")[2]
+  );
+
+  document.getElementById("rbl-page").innerHTML = `
+    <button onclick="rblNavigate(
+      'Teams',
+      document.querySelectorAll('.rbl-nav button')[2]
+    )">Back to Teams</button>
+
+    <div style="text-align:center;padding:24px">
+      <img src="Logos/${t.id}.png"
+        style="width:100px;height:100px;object-fit:contain">
+      <h2>${t.name}</h2>
+      <p>Season 14 · ${t.w}–${t.l}</p>
+    </div>
+
+    <div class="panel">
+      <h2>Roster</h2>
+      <p>Awaiting player database.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Team Statistics</h2>
+      <p>Awaiting statistical data.</p>
+    </div>`;
+}
+</script></body>
 </html>
