@@ -1,0 +1,484 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBL Sports</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #09090d;
+  --card: #17171e;
+  --accent: #9567ff;
+  --muted: #9999a8;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 22px;
+  font-size: 26px;
+  font-weight: 900;
+  border-bottom: 1px solid #292930;
+}
+header span { color: var(--accent); }
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 18px 16px 100px;
+}
+nav {
+  display: flex;
+  justify-content: space-around;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: #111116;
+  border-top: 1px solid #303038;
+  padding: 10px 0;
+}
+button, input, select {
+  font: inherit;
+  color: white;
+  background: #24242e;
+  border: 0;
+  padding: 12px;
+  border-radius: 8px;
+}
+button { cursor: pointer; }
+button:hover, button.active {
+  background: var(--accent);
+}
+nav button {
+  background: transparent;
+  font-size: 13px;
+}
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.hero {
+  background: linear-gradient(120deg,#302052,#161620);
+  padding: 24px;
+}
+h1,h2,h3 { margin-top: 0; }
+small, .muted { color: var(--muted); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+td,th {
+  padding: 14px 6px;
+  text-align: right;
+  border-bottom: 1px solid #303038;
+}
+td:first-child,th:first-child {
+  text-align: left;
+}
+.team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+.fallback {
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  background: #352653;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: bold;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+}
+.stat {
+  background: #23232d;
+  padding: 16px 8px;
+  text-align: center;
+  border-radius: 10px;
+}
+.stat strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 8px;
+}
+.team-card {
+  cursor: pointer;
+}
+.team-card:hover {
+  outline: 1px solid var(--accent);
+}
+.progress {
+  height: 6px;
+  background: #393043;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 15px;
+}
+.progress div {
+  height: 100%;
+  background: var(--accent);
+}
+input { width: 100%; margin-bottom: 12px; }
+.scroll { overflow-x: auto; }
+.positive { color: #52d6a0; }
+.negative { color: #ff7373; }
+</style>
+</head>
+<body>
+
+<header><span>RBL</span> SPORTS</header>
+
+<main id="app"></main>
+
+<nav id="navigation"></nav>
+
+<script>
+const starter = {
+  season: 14,
+  seasonLength: 57,
+  slate: 46,
+  teams: [
+    {id:"PHX",name:"Phoenix Fury",w:32,l:14,pts:2060,diff:189},
+    {id:"CIN",name:"Cincinnati Specters",w:27,l:19,pts:1989,diff:10},
+    {id:"BOS",name:"Boston Reign",w:26,l:20,pts:2065,diff:91}
+  ],
+  players: [],
+  games: []
+};
+
+let db = structuredClone(starter);
+
+try {
+  const saved = localStorage.getItem("rbl_database");
+  if (saved) db = JSON.parse(saved);
+} catch(e) {}
+
+let page = "Home";
+let sort = "w";
+
+const app = document.getElementById("app");
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"}[c]));
+}
+
+function logo(t) {
+  return `<img class="logo"
+    src="logos/${encodeURIComponent(t.id)}.png"
+    alt="${esc(t.id)}"
+    onerror="this.style.display='none';
+    this.nextElementSibling.style.display='inline-grid'">
+    <span class="fallback" style="display:none">
+    ${esc(t.id)}</span>`;
+}
+
+function ranked() {
+  return [...db.teams].sort((a,b) =>
+    winPct(b)-winPct(a));
+}
+
+function winPct(t) {
+  return t.w+t.l ? t.w/(t.w+t.l) : 0;
+}
+
+function stat(label,value) {
+  return `<div class="stat">
+    <small>${esc(label)}</small>
+    <strong>${esc(value)}</strong>
+    </div>`;
+}
+
+function standings() {
+  const teams = ranked();
+  const leader = teams[0];
+
+  return `<div class="card scroll">
+    <h2>Standings</h2>
+    <table>
+    <thead><tr>
+      <th>Team</th><th>W</th><th>L</th>
+      <th>PCT</th><th>GB</th>
+    </tr></thead>
+    <tbody>
+    ${teams.map((t,i)=>`
+      <tr>
+        <td>
+          <div class="team" data-team="${esc(t.id)}">
+            <small>${i+1}</small>
+            ${logo(t)}
+            <b>${esc(t.id)}</b>
+          </div>
+        </td>
+        <td>${t.w}</td>
+        <td>${t.l}</td>
+        <td>${winPct(t).toFixed(3)}</td>
+        <td>${((leader.w-t.w+t.l-leader.l)/2)||"—"}</td>
+      </tr>`).join("")}
+    </tbody></table>
+    <small>Tied teams require official RBL tiebreakers.</small>
+    </div>`;
+}
+
+function home() {
+  const leader = ranked()[0];
+
+  app.innerHTML = `
+    <div class="card hero">
+      <small>SEASON ${db.season} · REGULAR SEASON</small>
+      <h1>The Playoff Push</h1>
+      <p>${db.seasonLength-db.slate} slates remaining</p>
+      <div class="progress">
+        <div style="width:${db.slate/db.seasonLength*100}%"></div>
+      </div>
+    </div>
+    <div class="grid card">
+      ${stat("Franchises",db.teams.length)}
+      ${stat("Slate",db.slate)}
+      ${stat("Season",db.season)}
+    </div>
+    ${standings()}
+    <h2>Around the League</h2>
+    ${leader ? `<div class="card">
+      <small>LEAGUE LEADER</small>
+      <h3>${esc(leader.name)}</h3>
+      <p>${leader.w} wins · ${leader.l} losses</p>
+    </div>` : ""}`;
+}
+
+function teams() {
+  app.innerHTML = `<h2>Franchises</h2>`+
+    ranked().map(t=>`
+    <div class="card team-card" data-team="${esc(t.id)}">
+      <div class="team">
+        ${logo(t)}
+        <div>
+          <h3 style="margin:0">${esc(t.name)}</h3>
+          <small>${t.w}–${t.l}</small>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+function profile(id) {
+  const t = db.teams.find(x=>x.id===id);
+  if (!t) return;
+
+  const gp = t.w+t.l;
+  const roster = db.players.filter(p=>p.team===id);
+
+  app.innerHTML = `
+    <button data-page="Teams">‹ All teams</button>
+    <br><br>
+    <div class="card hero">
+      ${logo(t)}
+      <h1>${esc(t.name)}</h1>
+      <h2>${t.w}–${t.l}</h2>
+      <small>Season ${db.season}</small>
+    </div>
+    <div class="grid card">
+      ${stat("PPG",gp?(t.pts/gp).toFixed(1):"—")}
+      ${stat("OPP PPG",gp?((t.pts-t.diff)/gp).toFixed(1):"—")}
+      ${stat("WIN %",(winPct(t)*100).toFixed(1))}
+      ${stat("Points",t.pts)}
+      ${stat("Differential",t.diff)}
+      ${stat("Games",gp)}
+    </div>
+    <div class="card">
+      <h2>Roster</h2>
+      ${roster.length ? roster.map(p=>`
+        <p>${esc(p.name)} · ${esc(p.pos)}</p>
+      `).join("") : "<small>Roster not imported.</small>"}
+    </div>`;
+}
+
+function stats() {
+  const sorted = [...db.teams].sort((a,b)=>b[sort]-a[sort]);
+
+  app.innerHTML = `
+    <h2>Team Leaders</h2>
+    <select id="sort">
+      <option value="w">Wins</option>
+      <option value="pts">Total points</option>
+      <option value="diff">Point differential</option>
+    </select>
+    <br><br>
+    ${sorted.map((t,i)=>`
+      <div class="card team-card" data-team="${esc(t.id)}">
+        <div class="team">
+          <small>${i+1}</small>
+          ${logo(t)}
+          <b>${esc(t.name)}</b>
+          <strong style="margin-left:auto">${t[sort]}</strong>
+        </div>
+      </div>`).join("")}`;
+
+  document.getElementById("sort").value=sort;
+  document.getElementById("sort").onchange=e=>{
+    sort=e.target.value;
+    stats();
+  };
+}
+
+function scores() {
+  app.innerHTML = `
+    <h2>Score Center</h2>
+    <div class="card">
+      <small>SEASON ${db.season}</small>
+      <h3>Game Results</h3>
+      ${db.games.length ? db.games.map(g=>`
+        <div class="card">
+          <small>SLATE ${esc(g.slate)}</small>
+          <p>${esc(g.home)} <b>${esc(g.homeScore)}</b></p>
+          <p>${esc(g.away)} <b>${esc(g.awayScore)}</b></p>
+          <small>FINAL</small>
+        </div>`).join("") :
+        "<p>Game scores have not been imported yet.</p>"}
+    </div>`;
+}
+
+function players() {
+  app.innerHTML = `
+    <h2>Player Database</h2>
+    <input id="search" placeholder="Search players...">
+    <div id="results"></div>`;
+
+  function search(q="") {
+    const matches = db.players.filter(p=>
+      p.name.toLowerCase().includes(q.toLowerCase()));
+
+    document.getElementById("results").innerHTML =
+      matches.length ? matches.map(p=>`
+        <div class="card">
+          <h3>${esc(p.name)}</h3>
+          <small>${esc(p.team)} · ${esc(p.pos)}</small>
+          <div class="grid">
+            ${stat("PPG",p.ppg ?? "—")}
+            ${stat("APG",p.apg ?? "—")}
+            ${stat("RPG",p.rpg ?? "—")}
+          </div>
+        </div>`).join("") :
+      "<div class='card'>No matching player data.</div>";
+  }
+
+  search();
+  document.getElementById("search").oninput=e=>search(e.target.value);
+}
+
+function more() {
+  app.innerHTML = `
+    <h2>League Central</h2>
+    <div class="card">
+      <h3>Commissioner Center</h3>
+      <p>Import an updated RBL JSON database.</p>
+      <input type="file" id="import" accept=".json">
+      <button id="export">Export database</button>
+      <button id="reset">Reset demo</button>
+      <p id="status"></p>
+    </div>
+    <div class="card">
+      <h3>About RBL Sports</h3>
+      <p>Season ${db.season}</p>
+      <p>Version 0.1</p>
+      <small>Local browser database. Changes are not yet synchronized across devices.</small>
+    </div>`;
+
+  document.getElementById("import").onchange=async e=>{
+    try {
+      const file=e.target.files[0];
+      if(!file) return;
+      const data=JSON.parse(await file.text());
+
+      if(!Array.isArray(data.teams) ||
+         !Array.isArray(data.players) ||
+         !Array.isArray(data.games) ||
+         !Number.isFinite(data.season) ||
+         !Number.isFinite(data.slate) ||
+         !Number.isFinite(data.seasonLength) ||
+         data.seasonLength<=0 ||
+         !data.teams.every(t=>
+           typeof t.id==="string" &&
+           typeof t.name==="string" &&
+           [t.w,t.l,t.pts,t.diff].every(Number.isFinite)) ||
+         !data.players.every(p=>typeof p.name==="string")) {
+        throw new Error("Invalid database format.");
+      }
+
+      localStorage.setItem("rbl_database",JSON.stringify(data));
+      db=data;
+      show("Home");
+    } catch(err) {
+      document.getElementById("status").textContent=err.message;
+    }
+  };
+
+  document.getElementById("export").onclick=()=>{
+    const url=URL.createObjectURL(new Blob(
+      [JSON.stringify(db,null,2)],
+      {type:"application/json"}));
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="RBL_database.json";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+
+  document.getElementById("reset").onclick=()=>{
+    if(confirm("Reset to the original demo database?")){
+      localStorage.removeItem("rbl_database");
+      db=structuredClone(starter);
+      show("Home");
+    }
+  };
+}
+
+function show(p) {
+  page=p;
+
+  document.getElementById("navigation").innerHTML=
+    ["Home","Scores","Teams","Stats","Players","More"]
+    .map(n=>`<button data-page="${n}"
+      class="${page===n?"active":""}">${n}</button>`).join("");
+
+  if(p==="Home") home();
+  if(p==="Scores") scores();
+  if(p==="Teams") teams();
+  if(p==="Stats") stats();
+  if(p==="Players") players();
+  if(p==="More") more();
+
+  window.scrollTo(0,0);
+}
+
+document.addEventListener("click",e=>{
+  const team=e.target.closest("[data-team]");
+  const nav=e.target.closest("[data-page]");
+  if(team) profile(team.dataset.team);
+  else if(nav) show(nav.dataset.page);
+});
+
+show("Home");
+</script>
+
+</body>
+</html>
